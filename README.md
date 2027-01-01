@@ -102,6 +102,10 @@ See [SQL Server integration](docs/sqlserver.md) for a dedicated synthetic Develo
 
 ## Data correction management dashboard (v0.3.0)
 
+![Dashboard overview showing synthetic reconciliation and exception monitoring](docs/images/dashboard-overview.png)
+
+[Approval workflow screenshot](docs/images/dashboard-review.png) · [Mobile dashboard screenshot](docs/images/dashboard-mobile.png)
+
 Start the local synthetic stewardship application with Python:
 
 ```bash
