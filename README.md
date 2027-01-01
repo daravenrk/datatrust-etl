@@ -136,6 +136,8 @@ Managed operations include OS-lock concurrency control, atomic checksum-manifest
 
 **AI proposes. Engineering validates. Humans authorize. The system executes.**
 
+[View the AI evaluation dashboard (Chromium CI screenshot)](docs/images/dashboard-advisory.png)
+
 The advisory evaluator tests six fictional scenarios with deterministic policy, strict structured JSON, evidence matching and 16 real rule-engine replay checks. It compares targeted investigation, conservative hold and unsafe shortcut controls. A constrained in-memory alias experiment validates the proposed exact rule without changing a source file, ledger or deployed configuration.
 
 | Control | Policy allowed | Targeted matches | Blocked |

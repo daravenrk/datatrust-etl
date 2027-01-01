@@ -24,6 +24,8 @@ Exit 0: all recommendations eligible for human review; exit 1: invalid input or 
 
 The existing local dashboard also offers **AI evaluation**: copy the fixed prompt, paste the JSON, evaluate and inspect the case-level evidence and replay checks. The initial report is a deterministic reference, not model output. Imported response provenance is unverified, and the result is transient browser state (no review-ledger write); export via CLI for a durable local report. The separate **AI review** view retains the earlier aggregate batch-review handoff.
 
+![Governed synthetic AI evaluation captured during Chromium CI using a deterministic reference response](images/dashboard-advisory.png)
+
 ## Decision architecture
 
 ```mermaid
