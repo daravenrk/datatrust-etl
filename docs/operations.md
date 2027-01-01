@@ -198,3 +198,7 @@ actual dashboard API to create a synthetic proposal and review history, backs up
 both databases, checks fingerprints, restores in a new directory and verifies
 the recovered history. Tests run only on disposable CI infrastructure. The
 Actions page contains the authoritative result and captured operational evidence.
+
+## Decision evidence recovery (v0.6.0)
+
+Backups of the separate stewardship store additionally verify persisted engineering decision hashes, batch and reviewed-proposal linkage, challenge and rubric replay, and distinct review transitions. Legacy backups without decision tables retain their original manifest counts; new backups with decision records include engineering_decisions and decision_events. Restore into a separate destination and preserve the versioned verification implementation for future historical verification. No automatic candidate release or overwrite.

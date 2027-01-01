@@ -34,3 +34,30 @@ CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON review_events
 BEGIN SELECT RAISE(ABORT, 'review events are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON review_events
 BEGIN SELECT RAISE(ABORT, 'review events are append-only'); END;
+
+-- v0.6: persistent decision records and hash-linked events in the separate review store.
+CREATE TABLE IF NOT EXISTS engineering_decisions (
+  decision_id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL,
+  proposal_id TEXT REFERENCES proposals(proposal_id),
+  record_json TEXT NOT NULL,
+  record_sha256 TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS engineering_decisions_batch_idx ON engineering_decisions(batch_id);
+CREATE TABLE IF NOT EXISTS decision_events (
+  decision_id TEXT NOT NULL REFERENCES engineering_decisions(decision_id),
+  revision INTEGER NOT NULL CHECK(revision > 0),
+  event_json TEXT NOT NULL,
+  previous_sha256 TEXT NOT NULL,
+  event_sha256 TEXT NOT NULL,
+  PRIMARY KEY(decision_id, revision)
+);
+CREATE TRIGGER IF NOT EXISTS decisions_no_update BEFORE UPDATE ON engineering_decisions
+BEGIN SELECT RAISE(ABORT, 'engineering decisions are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS decisions_no_delete BEFORE DELETE ON engineering_decisions
+BEGIN SELECT RAISE(ABORT, 'engineering decisions are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS decision_events_no_update BEFORE UPDATE ON decision_events
+BEGIN SELECT RAISE(ABORT, 'decision events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS decision_events_no_delete BEFORE DELETE ON decision_events
+BEGIN SELECT RAISE(ABORT, 'decision events are append-only'); END;

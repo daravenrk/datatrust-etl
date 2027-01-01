@@ -11,6 +11,7 @@ import sqlite3
 from urllib.parse import urlsplit
 
 from .pipeline import ROOT
+from .decisions import DecisionStore
 from .stewardship import ACTORS, Stewardship, WorkflowError
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -21,10 +22,11 @@ ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
 
 def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mode: bool = False):
     store = Stewardship(ledger, review_db)
+    decisions = DecisionStore(store)
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "DataTrustDemo/0.5"
+        server_version = "DataTrustDemo/0.6"
         sys_version = ""
 
         def send_body(self, status, content, mime="application/json; charset=utf-8"):
@@ -87,6 +89,12 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
                                     try: events.append(json.loads(line))
                                     except ValueError: continue
                         self.send_body(200,{"managed":True,"status":status,"health":readiness,"events":events})
+                elif path == "/api/challenge":
+                    from .challenge import prompt, reference, score
+                    from .decisions import tradeoffs
+                    target = reference()
+                    self.send_body(200, {"prompt":prompt(),"reference":target,"reference_report":score(json.dumps(target)),
+                                         "tradeoffs":tradeoffs()})
                 elif path == "/api/advisory":
                     from .advisory import prompt, reference_response, evaluate_response
                     reference = reference_response()
@@ -97,7 +105,10 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
                 elif path == "/api/batches":
                     self.send_body(200, store.batches())
                 elif path.startswith("/api/batches/"):
-                    self.send_body(200, store.batch(path.removeprefix("/api/batches/")))
+                    batch_id=path.removeprefix("/api/batches/")
+                    batch=store.batch(batch_id)
+                    batch["engineering_decisions"]=decisions.list(batch_id)
+                    self.send_body(200,batch)
                 else:
                     self.send_body(404, {"error":"Not found"})
             except (WorkflowError, ValueError, sqlite3.Error, OSError) as exc:
@@ -115,7 +126,7 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
                 return
             try:
                 length = int(self.headers.get("Content-Length","0"))
-                limit = 16384 if urlsplit(self.path).path == "/api/advisory/evaluate" else 8192
+                limit = 32768 if urlsplit(self.path).path == "/api/decisions" else 16384 if urlsplit(self.path).path in ("/api/advisory/evaluate","/api/challenge/score") else 8192
                 if not 0 < length <= limit:
                     self.send_body(413, {"error":f"Request body must be 1–{limit} bytes"})
                     return
@@ -123,7 +134,21 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
                 if not isinstance(payload,dict):
                     raise ValueError("Object required")
                 path = urlsplit(self.path).path
-                if path == "/api/advisory/evaluate":
+                if path == "/api/decisions":
+                    self.send_body(201,decisions.submit(payload))
+                elif path.startswith("/api/decisions/") and path.endswith("/review"):
+                    rid=path[len("/api/decisions/"):-len("/review")]
+                    self.send_body(200,decisions.review(rid,payload))
+                elif path == "/api/challenge/score":
+                    from .challenge import score
+                    if set(payload)!={"response"}:
+                        raise WorkflowError("Only a structured challenge response is accepted")
+                    try:
+                        result=score(payload["response"])
+                    except (ValueError,UnicodeError) as exc:
+                        raise WorkflowError(str(exc)) from exc
+                    self.send_body(200,result)
+                elif path == "/api/advisory/evaluate":
                     from .advisory import evaluate_response
                     if set(payload) != {"response"}:
                         raise WorkflowError("Only a structured response is accepted")

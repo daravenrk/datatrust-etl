@@ -46,9 +46,16 @@
 - [Architecture decision, threat model, release criteria and team handoffs](governed-ai.md).
 - No live-model accuracy claims or provider calls; no automatic approval, persistence or data writes.
 
-## Milestone 6 — Independent evaluation and production readiness (planned)
+## Milestone 6 — Engineering decision intelligence and release-readiness demonstration (v0.6.0)
 
-- Hold-out synthetic evaluation corpus and repeatable model-scoring protocol.
-- Optional explicitly approved provider integration after privacy and security design review.
-- Durable versioned decision records, verified identities and independent release gates.
-- Operational monitoring, capacity testing, and an off-host recovery plan.
+- Eight distinct public synthetic challenge cases, 16 replay checks, multi-response scoring and deterministic controls (not blinded or live-model accuracy).
+- Explicit opt-in CLI-only OpenAI provider adapter using fixed synthetic data; mocked integration tests, no live request.
+- Persistent linked engineering decisions, weighted alternatives and rationale, independent simulated lead and operations gates, revision and hash-chain checks.
+- Decision records included in verified backup and recovery; no deployment permission or data writes.
+- [Decision intelligence and release-readiness workflow](decision-intelligence.md).
+
+## Milestone 7 — Production architecture and independent evaluation (planned)
+
+- Blinded independent synthetic test corpus and repeatable model study.
+- Verified identities, real authorization, signed release evidence, independently tested candidate artifacts and actual release controls.
+- Performance and capacity benchmarks, production monitoring and off-host recovery design.

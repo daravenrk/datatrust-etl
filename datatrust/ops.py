@@ -252,7 +252,12 @@ def inspect_backup_databases(ledger: Path, reviews: Path) -> dict:
                 previous_actor=actor
             proposal_count+=1
             event_count+=len(history)
-        return {"batches":len(batch_ids),"proposals":proposal_count,"review_events":event_count}
+        from .decisions import validate_backup_decisions
+        try:
+            decision_counts=validate_backup_decisions(lc,rc)
+        except (KeyError,TypeError,AttributeError,RecursionError) as exc:
+            raise ValueError("Decision backup record malformed") from exc
+        return {"batches":len(batch_ids),"proposals":proposal_count,"review_events":event_count,**decision_counts}
 
 
 def copy_database(source: Path,target: Path):

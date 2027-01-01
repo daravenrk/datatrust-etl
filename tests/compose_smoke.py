@@ -76,8 +76,17 @@ def main():
     p=post("/api/proposals/"+p["proposal_id"]+"/review",{"actor":"demo-engineer","action":"approve","expected_revision":2,
         "note":"Require positive and negative acceptance tests"},token)
     assert p["state"]=="approved_for_rule_review"
+    reference=get("/api/challenge")["reference"]
+    d=post("/api/decisions",{"actor":"demo-analyst","batch_id":batch_id,"proposal_id":p["proposal_id"],
+        "plan_id":"phased_review","response":json.dumps(reference),"rationale":"Synthetic staged rule feasibility",
+        "rollback":"Restore prior version and preserve original evidence"},token)
+    assert d["state"]=="pending_lead"
+    for actor in ("demo-lead","demo-operator"):
+        d=post("/api/decisions/"+d["decision_id"]+"/review",{"actor":actor,"action":"approve",
+            "expected_revision":d["revision"],"note":"Independent synthetic release readiness review"},token)
+    assert d["state"]=="ready_for_release_review" and d["deployment_authority"]=="none"
     saved=maintenance("backup","--state","/state","--review-db","/reviews/stewardship.sqlite","--backup-root","/backups")
-    assert saved["counts"]=={"batches":1,"proposals":1,"review_events":3}
+    assert saved["counts"]=={"batches":1,"proposals":1,"review_events":3,"engineering_decisions":1,"decision_events":3}
     checked=maintenance("verify-backup","--backup",saved["backup"])
     assert checked["files"]==saved["files"]
     restored=maintenance("restore","--backup",saved["backup"],"--destination","/backups/recovery-test")

@@ -21,6 +21,8 @@ ACTORS = {
     "demo-analyst": {"label": "Alex • Analyst", "role": "analyst"},
     "demo-steward": {"label": "Jordan • Data steward", "role": "steward"},
     "demo-engineer": {"label": "Morgan • Engineering reviewer", "role": "engineer"},
+    "demo-lead": {"label": "Casey • Technical lead", "role": "lead"},
+    "demo-operator": {"label": "Taylor • Operations reviewer", "role": "operator"},
 }
 STATES = {"pending_steward", "pending_engineering", "approved_for_rule_review", "rejected"}
 

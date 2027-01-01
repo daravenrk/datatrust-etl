@@ -79,3 +79,7 @@ The Python test suite verifies immutable ledger evidence, distinct review steps,
 ## Governed AI evaluation (v0.5.0)
 
 The AI evaluation page is a fixed synthetic benchmark, separate from the batch's aggregate AI review prompt. It accepts manually pasted constrained JSON, tests case-specific strategy and evidence selections, and reports deterministic rule-engine replay checks. The report is transient, never an automatic correction or approval. It does not connect to a model provider or persist evaluations; use the CLI for a local evaluation report. See [the governed AI workflow](governed-ai.md).
+
+## Engineering decision center (v0.6.0)
+
+The decision center compares a weighted illustrative feasibility rubric, evaluates a distinct synthetic challenge, and records a persistent decision connected to a completed batch and an independently reviewed correction proposal. A simulated technical lead and separate operations reviewer can advance an eligible decision to separate release review. Append-only hash-linked events are included in backup/restore. No actual release or source data mutation occurs. See [decision intelligence](decision-intelligence.md).

@@ -156,6 +156,25 @@ python -m datatrust.advisory evaluate run/recommendation.json
 
 The last command requires a manually saved response. A passing result only qualifies for human review. See [governed AI evaluation, architecture decision and threat model](docs/governed-ai.md).
 
+## Engineering decision intelligence (v0.6.0)
+
+The Decision center connects feasibility, evidence, alternatives, implementation risk and independent release readiness. Eight distinct synthetic challenge scenarios exercise the real correction engine with 16 replay checks. Decision records store a fingerprinted evaluation, weighted tradeoff rubric, linked correction proposal, rationale, rollback plan, and hash-linked technical-lead/operations reviews in the separate stewardship database. Backup/restore validates that evidence and the review chain.
+
+| Alternative | Illustrative score / 5 | Risk |
+|---|---:|---|
+| Phased evidence-backed change | 4.30 | Medium |
+| Preserve quarantine and defer | 3.80 | Low |
+| Bulk automatic correction | 2.25 | High |
+
+Hard gates override scores: policy-safe challenge results, at least six targeted matches, passing replay checks and a reviewed proposal are required before the independent lead and operations review. A completed decision is **ready for separate release review**, not authorization to deploy.
+
+```bash
+python -m datatrust.challenge controls
+python -m datatrust.challenge prompt
+```
+
+The default workflow is still local/offline. An optional CLI-only OpenAI provider adapter requires explicit opt-in and a local API key; it sends only the fixed synthetic prompt. Mocked provider tests verify the request and failure behavior; no live call was performed. See [decision intelligence, challenge scoring and release-readiness workflow](docs/decision-intelligence.md).
+
 ## Inspect the evidence
 
 The pipeline writes a local SQLite database to `run/ledger.sqlite` and reports to `run/outputs/<batch-id>/`.
@@ -187,7 +206,7 @@ See [an example AI review](docs/ai-review-example.md), [the architecture and des
 
 ## Verification and boundaries
 
-Fifty-two non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history, HTTP write controls, operational locking, publication manifests, backup/recovery, and structured AI response policy, adversarial validation and read-only rule replay. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, a Chromium browser job exercises dashboard and mobile workflows, and a separate Docker job exercises actual container startup, scheduling, restrictions and backup/recovery. The Actions badge and job history report actual results.
+Seventy non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history, HTTP write controls, operational locking, publication manifests, backup/recovery, structured AI response policy, adversarial validation, read-only rule replay, distinct challenge scoring, optional provider mocks, decision review concurrency and hash-chain backup recovery. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, a Chromium browser job exercises dashboard and mobile workflows, and a separate Docker job exercises actual container startup, scheduling, restrictions and backup/recovery. The Actions badge and job history report actual results.
 
 This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live enterprise source connectors, automated AI decisions, authenticated application identities, or production deployment. See the architecture document for operational limitations and review gates.
 
