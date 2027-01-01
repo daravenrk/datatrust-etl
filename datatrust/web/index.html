@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DataTrust ETL · Stewardship</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to dashboard</a>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">DT</span><div><strong>DataTrust</strong><span>ETL · Stewardship</span></div></div>
+      <nav aria-label="Workspace">
+        <p class="nav-label">WORKSPACE</p>
+        <button class="nav active" data-page="overview">Overview</button>
+        <button class="nav" data-page="exceptions">Exception queue <span id="exception-count" class="nav-count">—</span></button>
+        <button class="nav" data-page="proposals">Correction proposals <span id="proposal-count" class="nav-count">—</span></button>
+        <button class="nav" data-page="verified">Verified records</button>
+        <button class="nav" data-page="audit">Audit trail</button>
+        <button class="nav" data-page="ai">AI review</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="environment"><span class="dot"></span> Local synthetic workspace</div><p>Approval is advisory. Verified data is read-only.</p><span class="version">v0.3.0</span></div>
+    </aside>
+    <main id="content">
+      <header class="topbar">
+        <div><p class="eyebrow">DATA OPERATIONS</p><h1 id="page-title">Batch overview</h1></div>
+        <div class="top-controls">
+          <label>Batch <select id="batch-select" aria-label="Select batch"></select></label>
+          <label>Demo identity <select id="actor-select" aria-label="Select demo identity"></select></label>
+          <button class="button secondary" id="refresh">Refresh</button>
+        </div>
+      </header>
+      <div class="banner"><span class="badge synthetic">Synthetic only</span> <span>Role switching is a demonstration, not production authentication. No changes are applied to source or verified records.</span></div>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <div id="view" aria-live="polite"><p class="loading">Loading batch evidence…</p></div>
+      <footer>DataTrust ETL <span>·</span> Microsoft &amp; Linux engineering reference implementation</footer>
+    </main>
+  </div>
+</body>
+</html>

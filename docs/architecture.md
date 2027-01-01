@@ -43,6 +43,10 @@ Invariants:
 
 The v0.2.0 adapter replays the unchanged correction engine from original bytes and rules stored in a read-only SQLite transaction, compares all decisions and audit rows, then mirrors them to a dedicated SQL Server database. Transaction-scoped application locks prevent duplicate publication, and exact logical readback is required before commit. The SQL Server target adds typed dates, constraints and a separate insert/read-only loader role while preserving the SQLite content-derived identity and keeping AI advisory. See [SQL Server integration](sqlserver.md) for permissions, deployment and testing details.
 
+## Stewardship dashboard
+
+The v0.3.0 local web interface reads the ETL ledger through SQLite read-only mode. A separate SQLite database holds append-only proposals and review events, with transactional expected-revision checks. Analyst, data steward and engineering reviewer are simulated demo identities; they illustrate separate responsibilities rather than authenticated organizational access. Approved requests enter a rule-change review stage only. No dashboard endpoint can write verified data. See [Dashboard workflow](dashboard.md).
+
 ## Ownership and operational review
 
 | Responsibility | Accountable role |
@@ -54,7 +58,7 @@ The v0.2.0 adapter replays the unchanged correction engine from original bytes a
 | Exception triage and business approval | Data steward |
 | Advisory failure-mode and test suggestions | AI assistant supervised by reviewer |
 
-For a proposed rule change, record the evidence, alternative interpretations, affected fields and anticipated output changes. Add positive and negative test cases, obtain business and engineering approval, update the rules version, rerun, compare old and new batch results, and document intended differences. The demonstration includes no workflow service that enforces this human process.
+For a proposed rule change, record the evidence, alternative interpretations, affected fields and anticipated output changes. Add positive and negative test cases, obtain business and engineering approval, update the rules version, rerun, compare old and new batch results, and document intended differences. The local dashboard demonstrates this human process through simulated roles and persisted review history; actual organizational identity and approval enforcement remain future work.
 
 ## Failure handling and security boundaries
 

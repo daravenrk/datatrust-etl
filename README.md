@@ -100,6 +100,19 @@ The SQL Server loading adapter validates a read-only SQLite snapshot against its
 
 See [SQL Server integration](docs/sqlserver.md) for a dedicated synthetic Developer Edition setup, ODBC prerequisites, least-privilege provisioning and live CI tests. The original dependency-free CLI still works independently.
 
+## Data correction management dashboard (v0.3.0)
+
+Start the local synthetic stewardship application with Python:
+
+```bash
+python -m datatrust
+python -m datatrust.dashboard
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Monitor batch reconciliation, investigate quarantined records, inspect the correction audit and verified data, copy an aggregate-only AI prompt, and record structured correction proposals.
+
+A demo analyst submits evidence, a separate data steward reviews business facts, and an engineering reviewer records acceptance tests. Approval is **for a versioned rule review only**, never an automatic data mutation. The dashboard opens the ETL ledger read-only and keeps an append-only review history in a separate SQLite database. Demo role selection is not production authentication. See [Dashboard architecture and workflow](docs/dashboard.md).
+
 ## Inspect the evidence
 
 The pipeline writes a local SQLite database to `run/ledger.sqlite` and reports to `run/outputs/<batch-id>/`.
@@ -131,18 +144,18 @@ See [an example AI review](docs/ai-review-example.md), [the architecture and des
 
 ## Verification and boundaries
 
-Nineteen non-server Python tests cover reconciliation, audit, source preservation, replay, duplicate lineage, conflict quarantine, rollback, changed rules, staging parity and SQL Server snapshot verification. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate SQL Server integration job is configured to verify the optional target against an isolated Developer Edition instance; the Actions badge and job history report actual results.
+Thirty non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history and HTTP write controls. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, and a Chromium browser job exercises the dashboard workflow and mobile layout. The Actions badge and job history report actual results.
 
-This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live enterprise source connectors, automated AI decisions, application identity system, or production deployment. See the architecture document for operational limitations and review gates.
+This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live enterprise source connectors, automated AI decisions, authenticated application identities, or production deployment. See the architecture document for operational limitations and review gates.
 
 ## Repository layout
 
 ```text
-datatrust/        Python correction, reconciliation, reporting and AI packet
+datatrust/        Correction engine, SQL Server target, web dashboard and AI packet
 config/           Versioned synthetic correction rules
 fixtures/         Fictional ERP and warehouse records
 dotnet/           C# extraction adapter
-sql/              SQLite ledger and optional SQL Server schema
+sql/              ETL ledger, review database and optional SQL Server schema
 scripts/          Bash/PowerShell orchestration and SQL Server provisioning
 tests/            Unit and integration tests
 docs/             Architecture, review example and roadmap

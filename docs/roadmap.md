@@ -23,9 +23,14 @@
 
 Containerize the demonstration, test scheduled and concurrent executions, add structured operational logs, atomic publication manifests and synthetic monitoring. Document recovery, retention and backup procedures.
 
-## Milestone 4 — Data steward workflow
+## Milestone 4 — Data steward workflow (v0.3.0)
 
-Build a review queue where an authorized human can propose, approve or reject corrections with evidence. Preserve approvals and rule revisions, enforce separation of duties, and prevent unapproved AI recommendations from affecting outputs.
+- Local responsive dashboard for synthetic batch operations, exception investigation and audit history.
+- Append-only correction proposals with evidence, origin and separate simulated steward/engineering review.
+- Revision checks and transactional concurrency controls; no writes to the ETL ledger.
+- Aggregate-only AI review prompt, manual reviewer handoff.
+- Automated HTTP, workflow and browser tests.
+- [Dashboard documentation](dashboard.md). Real identity, production authorization and release automation remain future work.
 
 ## Milestone 5 — Governed AI assistance and engineering leadership
 

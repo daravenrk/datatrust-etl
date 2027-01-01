@@ -1,0 +1,63 @@
+"""Optional Chromium end-to-end test; invoked separately in CI."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from datatrust.dashboard import make_server
+from datatrust.pipeline import ROOT, run
+
+
+class DashboardBrowserTests(unittest.TestCase):
+    def test_workflow_and_mobile_layout(self):
+        from playwright.sync_api import sync_playwright
+        with TemporaryDirectory() as t:
+            path=Path(t)
+            ledger=path/"ledger.sqlite"
+            run(ROOT/"fixtures",ROOT/"config/rules.json",ledger)
+            output=ROOT/"run/dashboard-artifacts"
+            output.mkdir(parents=True,exist_ok=True)
+            with make_server(ledger,path/"reviews.sqlite",0) as server:
+                thread=Thread(target=server.serve_forever,daemon=True)
+                thread.start()
+                try:
+                    with sync_playwright() as p:
+                        browser=p.chromium.launch(headless=True)
+                        page=browser.new_page(viewport={"width":1440,"height":950},device_scale_factor=1)
+                        errors=[]
+                        page.on("pageerror",lambda e:errors.append(str(e)))
+                        page.goto(f"http://127.0.0.1:{server.server_port}")
+                        page.get_by_text("Input records",exact=True).wait_for()
+                        self.assertEqual(page.locator(".metric-value").all_text_contents(),["15","6","7","8"])
+                        page.screenshot(path=output/"dashboard-overview.png",full_page=True)
+                        page.get_by_role("button",name="Exception queue").click()
+                        page.get_by_text("Propose a correction",exact=True).wait_for()
+                        page.locator("select[name=field_name]").select_option("quantity")
+                        page.locator("input[name=proposed_value]").fill("6")
+                        page.locator("textarea[name=rationale]").fill("Synthetic example: review conflicting quantity.")
+                        page.locator("textarea[name=evidence]").fill("Synthetic example: authoritative source evidence required.")
+                        page.get_by_role("button",name="Submit for steward review").click()
+                        page.get_by_text("Awaiting data steward",exact=True).first.wait_for()
+                        page.locator("#actor-select").select_option("demo-steward")
+                        page.locator("textarea[name=note]").fill("Synthetic evidence reviewed by independent steward.")
+                        page.get_by_role("button",name="Approve for next stage").click()
+                        page.get_by_text("Awaiting engineering",exact=True).first.wait_for()
+                        page.locator("#actor-select").select_option("demo-engineer")
+                        page.locator("textarea[name=note]").fill("Confirm positive and negative regression tests before rule change.")
+                        page.get_by_role("button",name="Approve for next stage").click()
+                        page.get_by_text("Approved for rule review",exact=True).first.wait_for()
+                        page.screenshot(path=output/"dashboard-review.png",full_page=True)
+                        page.get_by_role("button",name="Verified records").click()
+                        self.assertEqual(page.locator("tbody tr").count(),6)
+                        page.get_by_role("button",name="AI review").click()
+                        self.assertIn("Human gate",page.locator("pre").inner_text())
+                        self.assertNotIn("ORD-100",page.locator("pre").inner_text())
+                        page.set_viewport_size({"width":390,"height":844})
+                        page.get_by_role("button",name="Overview",exact=True).click()
+                        page.get_by_text("Input records",exact=True).wait_for()
+                        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"mobile horizontal overflow")
+                        page.screenshot(path=output/"dashboard-mobile.png",full_page=True)
+                        self.assertEqual(errors,[])
+                        browser.close()
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
