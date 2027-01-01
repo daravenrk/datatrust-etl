@@ -47,6 +47,10 @@ The v0.2.0 adapter replays the unchanged correction engine from original bytes a
 
 The v0.3.0 local web interface reads the ETL ledger through SQLite read-only mode. A separate SQLite database holds append-only proposals and review events, with transactional expected-revision checks. Analyst, data steward and engineering reviewer are simulated demo identities; they illustrate separate responsibilities rather than authenticated organizational access. Approved requests enter a rule-change review stage only. No dashboard endpoint can write verified data. See [Dashboard workflow](dashboard.md).
 
+## Managed local operations
+
+The v0.4.0 supervisor serializes scheduled pipeline runs and backups with an OS advisory lock, performs deterministic source replay, publishes complete checksummed report directories and records aggregate run events. Docker Compose separates the non-root networkless scheduler from a loopback-only dashboard with a read-only evidence volume and an on-demand maintenance container. The operations layer verifies database snapshots and review lineage, and restores into a new directory instead of replacing live data. [Operations runbook](operations.md).
+
 ## Ownership and operational review
 
 | Responsibility | Accountable role |

@@ -4,7 +4,8 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from datatrust.dashboard import make_server
-from datatrust.pipeline import ROOT, run
+from datatrust.pipeline import ROOT
+from datatrust.ops import execute_cycle
 
 
 class DashboardBrowserTests(unittest.TestCase):
@@ -13,7 +14,7 @@ class DashboardBrowserTests(unittest.TestCase):
         with TemporaryDirectory() as t:
             path=Path(t)
             ledger=path/"ledger.sqlite"
-            run(ROOT/"fixtures",ROOT/"config/rules.json",ledger)
+            execute_cycle(path,ROOT/"fixtures",ROOT/"config/rules.json")
             output=ROOT/"run/dashboard-artifacts"
             output.mkdir(parents=True,exist_ok=True)
             with make_server(ledger,path/"reviews.sqlite",0) as server:
@@ -51,6 +52,10 @@ class DashboardBrowserTests(unittest.TestCase):
                         page.get_by_role("button",name="AI review").click()
                         self.assertIn("Human gate",page.locator("pre").inner_text())
                         self.assertNotIn("ORD-100",page.locator("pre").inner_text())
+                        page.get_by_role("button",name="Operations",exact=True).click()
+                        page.get_by_text("Healthy",exact=True).wait_for()
+                        self.assertIn("run.succeeded",page.locator("tbody").inner_text())
+                        page.screenshot(path=output/"dashboard-operations.png",full_page=True)
                         page.set_viewport_size({"width":390,"height":844})
                         page.get_by_role("button",name="Overview",exact=True).click()
                         page.get_by_text("Input records",exact=True).wait_for()

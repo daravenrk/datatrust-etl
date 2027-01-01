@@ -1,8 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-let session, data, page = "overview", selectedException = null, selectedProposal = null;
+let session, data, opsData, page = "overview", selectedException = null, selectedProposal = null;
 let filter = "", reasonFilter = "";
-const titles = {overview:"Batch overview",exceptions:"Exception queue",proposals:"Correction proposals",verified:"Verified records",audit:"Correction audit trail",ai:"AI-assisted review"};
+const titles = {overview:"Batch overview",exceptions:"Exception queue",proposals:"Correction proposals",verified:"Verified records",audit:"Correction audit trail",ai:"AI-assisted review",operations:"Operations and health"};
 const stateLabels = {accepted:"Accepted",corrected:"Corrected",duplicate:"Duplicate",quarantined:"Quarantined",pending_steward:"Awaiting data steward",pending_engineering:"Awaiting engineering",approved_for_rule_review:"Approved for rule review",rejected:"Rejected"};
 const reasonLabels = {CROSS_SOURCE_CONFLICT:"Cross-source conflict",INVALID_OR_AMBIGUOUS_DATE:"Invalid or ambiguous date",INVALID_PRICE:"Invalid price",INVALID_QUANTITY:"Invalid quantity",UNKNOWN_SKU:"Unknown SKU",KEY_HAS_INVALID_PEER:"Invalid peer record",UNKNOWN_SOURCE:"Unknown source"};
 const fields = ["order_id","line_no","sku","quantity","unit_price","currency","status","order_date"];
@@ -19,7 +19,7 @@ async function api(path, payload) {
   const response=await fetch(path,options);const value=await response.json();if(!response.ok)throw new Error(value.error||"Request failed");return value;
 }
 function panel(title,caption,action=null){const p=el("section","panel");const header=el("div","panel-head");append(header,append(el("div"),el("h2","",title),caption?el("p","sub",caption):null),action);p.append(header);return p;}
-function go(next){page=next;filter="";reasonFilter="";$("page-title").textContent=titles[page];document.querySelectorAll(".nav").forEach(n=>{n.classList.toggle("active",n.dataset.page===page);if(n.dataset.page===page)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");});render();}
+function go(next){page=next;filter="";reasonFilter="";$("page-title").textContent=titles[page];document.querySelectorAll(".nav").forEach(n=>{n.classList.toggle("active",n.dataset.page===page);if(n.dataset.page===page)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");});render();if(page==="operations")updateOperations();}
 function table(headers,rows){const wrap=el("div","table-wrap"),t=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");for(const h of headers)tr.append(el("th","",h));append(head,tr);for(const r of rows){const line=el("tr",r.selected?"selected":"");for(const value of r.cells){const td=el("td");if(value instanceof Node)td.append(value);else td.textContent=value===null||value===undefined?"—":String(value);line.append(td);}body.append(line);}append(t,head,body);wrap.append(t);return wrap;}
 function textCell(value,cls=""){return el("span",cls,value??"—");}
 function bars(entries,max){const holder=el("div");for(const [name,n,color] of entries){const pr=el("progress",color);pr.max=Math.max(1,max);pr.value=n;pr.setAttribute("aria-label",name+" "+n);append(holder,append(el("div","bar-row"),el("div","bar-name",name),pr,el("span","bar-value",n)));}return holder;}
@@ -116,7 +116,27 @@ function proposalsView(){const root=el("div","split"),list=panel("Correction pro
 function verifiedView(){const p=panel("Verified records",data.verified.length+" canonical records · read-only");p.append(data.verified.length?table(["Order line","SKU","Quantity","Unit price (cents)","Currency","Status","Date","Source"],data.verified.map(v=>({cells:[textCell(v.business_key,"mono"),v.sku,v.quantity,v.unit_price_cents,v.currency,v.status,v.order_date,v.source_file+" · "+v.source_record]}))):empty("No verified records"));return p;}
 function auditView(){const p=panel("Correction audit",data.audit.length+" field changes · original values preserved");p.append(data.audit.length?table(["Source","Record","Field","Before","After","Rule"],data.audit.map(a=>({cells:[a.file_name,a.record_no,labelText(a.field),textCell(a.before_value,"mono"),textCell(a.after_value,"mono"),textCell(a.rule_id,"mono muted")]}))):empty("No corrections"));return p;}
 function aiView(){const p=panel("Aggregate AI review packet","An advisory prompt for ChatGPT or another approved assistant; no model calls are made",button("Copy review prompt","button secondary",async()=>{try{await navigator.clipboard.writeText(data.ai_review.prompt);showNotice("Aggregate review prompt copied.");}catch{showNotice("Clipboard unavailable; select and copy the prompt text.",true);}}));p.append(el("div","callout","No raw records, credentials, or arbitrary source text are included in this packet. AI recommendations have no write authority."),el("pre","prompt",data.ai_review.prompt));return p;}
-function render(){if(!data){$("view").replaceChildren(empty("No batch available. Run python -m datatrust first."));return;}$("exception-count").textContent=exceptions().length;$("proposal-count").textContent=data.proposals.length;const renderers={overview,exceptions:exceptionView,proposals:proposalsView,verified:verifiedView,audit:auditView,ai:aiView};$("view").replaceChildren(renderers[page]());}
+async function updateOperations(){
+ try{opsData=await api("/api/operations");if(page==="operations")render();}
+ catch(e){showNotice(e.message,true);}
+}
+function operationsView(){
+ const root=el("div"), p=panel("Process health","Latest scheduled or manual managed run",button("Refresh health","text-button",updateOperations));
+ if(!opsData){p.append(empty("Checking run status…"));return p;}
+ if(!opsData.managed){p.append(empty("No managed run recorded. Run python -m datatrust.ops run or start Docker Compose."));return p;}
+ const s=opsData.status,h=opsData.health;
+ p.append(append(el("div","metrics"),
+  metric("Pipeline health",h.healthy?"Healthy":"Not ready",h.reason?readable(h.reason):"Publication and source verified",h.healthy?"green":"amber"),
+  metric("Last run",readable(s.state),s.reused_existing_batch?"Existing batch reused":"Managed batch"),
+  metric("Data quality",s.quality==="review_required"?"Review needed":s.quality==="no_exceptions"?"Clean":"Pending",s.counts?s.counts.quarantined+" quarantined records":"No completed counts","amber"),
+  metric("Last success age",h.age_seconds===undefined?"—":h.age_seconds+"s","As of latest refresh")));
+ p.append(append(el("div","detail-grid"),kv("Last successful run (UTC)",s.last_success_at),kv("Batch ID",s.last_success_batch)),el("div","callout","Quarantine is a data-quality signal; it does not make a successfully reconciled pipeline unhealthy."));
+ const logs=panel("Structured run events","Most recent operational events · newest first");
+ const list=[...opsData.events].reverse();
+ logs.append(list.length?table(["Timestamp (UTC)","Event","Run","Verified","Quarantined"],list.map(e=>({cells:[e.timestamp,e.event,textCell(e.run_id?.slice(0,12)||"—","mono"),e.verified??"—",e.quarantined??"—"]}))):empty("No run events"));
+ return append(root,p,logs);
+}
+function render(){if(!data){$("view").replaceChildren(empty("No batch available. Run python -m datatrust first."));return;}$("exception-count").textContent=exceptions().length;$("proposal-count").textContent=data.proposals.length;const renderers={overview,exceptions:exceptionView,proposals:proposalsView,verified:verifiedView,audit:auditView,ai:aiView,operations:operationsView};$("view").replaceChildren(renderers[page]());}
 async function reload(){const id=$("batch-select").value;if(!id){data=null;render();return;}data=await api("/api/batches/"+id);render();}
-async function init(){try{session=await api("/api/session");for(const [key,x] of Object.entries(session.actors)){const o=el("option","",x.label);o.value=key;$("actor-select").append(o);}const batches=await api("/api/batches");for(const b of batches){const o=el("option","",b.batch_id.slice(0,12)+" · "+b.rule_version);o.value=b.batch_id;$("batch-select").append(o);}document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>go(n.dataset.page)));$("actor-select").addEventListener("change",render);$("batch-select").addEventListener("change",async()=>{selectedException=null;selectedProposal=null;try{await reload();}catch(e){showNotice(e.message,true);}});$("refresh").addEventListener("click",async()=>{try{await reload();showNotice("Batch evidence refreshed.");}catch(e){showNotice(e.message,true);}});await reload();}catch(e){showNotice(e.message,true);$("view").replaceChildren(empty("Dashboard could not open the ledger."));}}
+async function init(){try{session=await api("/api/session");for(const [key,x] of Object.entries(session.actors)){const o=el("option","",x.label);o.value=key;$("actor-select").append(o);}const batches=await api("/api/batches");for(const b of batches){const o=el("option","",b.batch_id.slice(0,12)+" · "+b.rule_version);o.value=b.batch_id;$("batch-select").append(o);}document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>go(n.dataset.page)));$("actor-select").addEventListener("change",render);$("batch-select").addEventListener("change",async()=>{selectedException=null;selectedProposal=null;try{await reload();}catch(e){showNotice(e.message,true);}});$("refresh").addEventListener("click",async()=>{try{await reload();if(page==="operations")await updateOperations();showNotice("Batch evidence refreshed.");}catch(e){showNotice(e.message,true);}});await reload();}catch(e){showNotice(e.message,true);$("view").replaceChildren(empty("Dashboard could not open the ledger."));}}
 init();

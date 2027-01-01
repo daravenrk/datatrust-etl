@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!datatrust/
+!datatrust/**
+!config/
+!config/**
+!fixtures/
+!fixtures/**
+!sql/
+!sql/**
+**/__pycache__/
+**/*.pyc
+**/*.sqlite
+**/*.sqlite-*
+**/.env
+**/.env.*

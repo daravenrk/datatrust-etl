@@ -19,9 +19,14 @@
 - Cross-platform snapshot tests and live SQL Server integration CI.
 - [Integration instructions and limits](sqlserver.md).
 
-## Milestone 3 — Linux operations
+## Milestone 3 — Linux operations (v0.4.0)
 
-Containerize the demonstration, test scheduled and concurrent executions, add structured operational logs, atomic publication manifests and synthetic monitoring. Document recovery, retention and backup procedures.
+- Non-root, read-only container runtime; loopback dashboard and isolated scheduler.
+- Configurable recurring synthetic ETL with OS locking and immutable checksum-manifested publications.
+- Distinct pipeline health and business-quality status, rotating structured run logs and dashboard operations view.
+- Database backups, fingerprint verification, review lineage validation and non-destructive restore.
+- Linux Docker deployment CI; [operations runbook](operations.md).
+- Shared/production deployment, signed images, distributed locking and off-host backup remain future work.
 
 ## Milestone 4 — Data steward workflow (v0.3.0)
 

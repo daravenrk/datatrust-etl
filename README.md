@@ -117,6 +117,19 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Monitor batch reconciliatio
 
 A demo analyst submits evidence, a separate data steward reviews business facts, and an engineering reviewer records acceptance tests. Approval is **for a versioned rule review only**, never an automatic data mutation. The dashboard opens the ETL ledger read-only and keeps an append-only review history in a separate SQLite database. Demo role selection is not production authentication. See [Dashboard architecture and workflow](docs/dashboard.md).
 
+## Docker deployment and Linux operations (v0.4.0)
+
+Run the local synthetic stack using Docker Compose:
+
+```bash
+docker compose build scheduler
+docker compose up -d --no-build --wait
+```
+
+The scheduler processes synthetic sources at startup and on a configurable interval. Open [http://127.0.0.1:8765](http://127.0.0.1:8765) for the dashboard's Operations view, current health, data-quality counts and structured run events. The non-root scheduler has no network, the dashboard mounts the evidence ledger read-only, and the port is mapped only to host loopback.
+
+Managed operations include OS-lock concurrency control, atomic checksum-manifested report publication, failure and freshness monitoring, online database backups with review lineage verification, and recovery into a **new** directory. Use [the operations runbook](docs/operations.md) for setup, backup, restore and incident response. No live employer or production resources are used.
+
 ## Inspect the evidence
 
 The pipeline writes a local SQLite database to `run/ledger.sqlite` and reports to `run/outputs/<batch-id>/`.
@@ -148,7 +161,7 @@ See [an example AI review](docs/ai-review-example.md), [the architecture and des
 
 ## Verification and boundaries
 
-Thirty non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history and HTTP write controls. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, and a Chromium browser job exercises the dashboard workflow and mobile layout. The Actions badge and job history report actual results.
+Forty non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history, HTTP write controls, operational locking, publication manifests and backup/recovery. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, a Chromium browser job exercises dashboard and mobile workflows, and a separate Docker job exercises actual container startup, scheduling, restrictions and backup/recovery. The Actions badge and job history report actual results.
 
 This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live enterprise source connectors, automated AI decisions, authenticated application identities, or production deployment. See the architecture document for operational limitations and review gates.
 
@@ -162,6 +175,6 @@ dotnet/           C# extraction adapter
 sql/              ETL ledger, review database and optional SQL Server schema
 scripts/          Bash/PowerShell orchestration and SQL Server provisioning
 tests/            Unit and integration tests
-docs/             Architecture, review example and roadmap
+docs/             Architecture, review example, dashboard and operations runbook
 .github/          Cross-platform verification workflow
 ```

@@ -1,6 +1,8 @@
-"""Loopback-only synthetic stewardship dashboard; standard library HTTP server."""
+"""Local synthetic stewardship dashboard; optional explicitly isolated container interface."""
 from __future__ import annotations
 import argparse
+from collections import deque
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -17,12 +19,12 @@ ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
            "/app.js": ("app.js", "text/javascript; charset=utf-8")}
 
 
-def make_server(ledger: Path, review_db: Path, port: int = 8765):
+def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mode: bool = False):
     store = Stewardship(ledger, review_db)
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "DataTrustDemo/0.3"
+        server_version = "DataTrustDemo/0.4"
         sys_version = ""
 
         def send_body(self, status, content, mime="application/json; charset=utf-8"):
@@ -62,6 +64,29 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765):
                 if path in ASSETS:
                     filename, mime = ASSETS[path]
                     self.send_body(200, (WEB/filename).read_bytes(), mime)
+                elif path == "/healthz":
+                    ready = bool(store.batches())
+                    with store.reviews() as review:
+                        review.execute("SELECT COUNT(*) FROM proposals").fetchone()
+                    self.send_body(200 if ready else 503, {"ready":ready,"synthetic_demo":True})
+                elif path == "/api/operations":
+                    from .ops import health,read_json
+                    state = ledger.resolve().parent
+                    if not (state/"status.json").is_file():
+                        self.send_body(200, {"managed":False,"events":[]})
+                    else:
+                        status = read_json(state/"status.json")
+                        try:
+                            readiness = health(state,int(os.environ.get("DATATRUST_INTERVAL_SECONDS","300"))*2+60)
+                        except (ValueError,RuntimeError,KeyError,TypeError,sqlite3.Error,OSError):
+                            readiness = {"healthy":False,"reason":"operational_evidence_invalid"}
+                        events=[]
+                        if (state/"events.jsonl").is_file():
+                            with (state/"events.jsonl").open(encoding="utf-8") as log:
+                                for line in deque(log,maxlen=15):
+                                    try: events.append(json.loads(line))
+                                    except ValueError: continue
+                        self.send_body(200,{"managed":True,"status":status,"health":readiness,"events":events})
                 elif path == "/api/session":
                     self.send_body(200, {"token":token,"actors":ACTORS,"synthetic_demo":True})
                 elif path == "/api/batches":
@@ -106,7 +131,8 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765):
             # Avoid logging source record identifiers or request payloads.
             pass
 
-    return ThreadingHTTPServer(("127.0.0.1",port), Handler)
+    # Only Compose should opt into the container interface; publish to host loopback.
+    return ThreadingHTTPServer(("0.0.0.0" if container_mode else "127.0.0.1",port), Handler)
 
 
 def main():
@@ -114,9 +140,10 @@ def main():
     parser.add_argument("--db",type=Path,default=ROOT/"run/ledger.sqlite")
     parser.add_argument("--reviews",type=Path,default=ROOT/"run/stewardship.sqlite")
     parser.add_argument("--port",type=int,default=8765)
+    parser.add_argument("--container-mode",action="store_true",help="Internal container interface ONLY; publish host port to 127.0.0.1")
     args=parser.parse_args()
     try:
-        with make_server(args.db,args.reviews,args.port) as server:
+        with make_server(args.db,args.reviews,args.port,container_mode=args.container_mode) as server:
             print(f"DataTrust dashboard: http://127.0.0.1:{server.server_port}",flush=True)
             print("Synthetic demonstration only. Demo roles are not authenticated. No ETL write access.",flush=True)
             server.serve_forever()

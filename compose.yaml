@@ -1,0 +1,76 @@
+name: datatrust
+x-runtime: &runtime
+  image: datatrust-etl:0.4.0
+  build:
+    context: .
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp:size=32m,noexec,nosuid,nodev
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  init: true
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "3"
+services:
+  scheduler:
+    <<: *runtime
+    command: ["python", "-m", "datatrust.ops", "schedule", "--state", "/state"]
+    environment:
+      DATATRUST_INTERVAL_SECONDS: "${DATATRUST_INTERVAL_SECONDS:-300}"
+    network_mode: none
+    volumes:
+      - evidence:/state
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-m", "datatrust.ops", "health", "--state", "/state"]
+      interval: 10s
+      timeout: 8s
+      retries: 3
+      start_period: 15s
+  dashboard:
+    <<: *runtime
+    command: ["python", "-m", "datatrust.dashboard", "--db", "/state/ledger.sqlite", "--reviews", "/reviews/stewardship.sqlite", "--container-mode"]
+    environment:
+      DATATRUST_INTERVAL_SECONDS: "${DATATRUST_INTERVAL_SECONDS:-300}"
+    depends_on:
+      scheduler:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8765:8765"
+    networks:
+      - dashboard
+    volumes:
+      - evidence:/state:ro
+      - reviews:/reviews
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=4).read()"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+  maintenance:
+    <<: *runtime
+    profiles: ["maintenance"]
+    network_mode: none
+    entrypoint: ["python", "-m", "datatrust.ops"]
+    command: ["health", "--state", "/state"]
+    environment:
+      DATATRUST_INTERVAL_SECONDS: "${DATATRUST_INTERVAL_SECONDS:-300}"
+    volumes:
+      - evidence:/state
+      - reviews:/reviews:ro
+      - backups:/backups
+volumes:
+  evidence:
+  reviews:
+  backups:
+networks:
+  dashboard:
+    internal: true

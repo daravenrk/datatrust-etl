@@ -111,3 +111,39 @@ jobs:
           name: datatrust-dashboard-screenshots
           path: run/dashboard-artifacts/
           if-no-files-found: error
+  operations:
+    name: Docker deployment and recovery (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      DATATRUST_INTERVAL_SECONDS: "5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Compose configuration and build image
+        run: |
+          docker compose config --quiet
+          docker compose build scheduler
+      - name: Start isolated synthetic stack
+        run: docker compose up -d --no-build --wait --wait-timeout 120
+      - name: Verify schedule, isolation, backup and recovery
+        run: python tests/compose_smoke.py
+      - name: Capture operational evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p run/operations-ci
+          docker compose ps > run/operations-ci/services.txt
+          docker compose logs --no-color > run/operations-ci/container-logs.txt
+          curl -fsS http://127.0.0.1:8765/api/operations -o run/operations-ci/operations.json || true
+      - name: Upload operational evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: datatrust-operations-evidence
+          path: run/operations-ci/
+      - name: Remove disposable CI stack and its volumes
+        if: always()
+        run: docker compose down --volumes
