@@ -128,6 +128,8 @@ docker compose up -d --no-build --wait
 
 The scheduler processes synthetic sources at startup and on a configurable interval. Open [http://127.0.0.1:8765](http://127.0.0.1:8765) for the dashboard's Operations view, current health, data-quality counts and structured run events. The non-root scheduler has no network, the dashboard mounts the evidence ledger read-only, and the port is mapped only to host loopback.
 
+[Operations dashboard screenshot (synthetic Chromium CI run)](docs/images/dashboard-operations.png)
+
 Managed operations include OS-lock concurrency control, atomic checksum-manifested report publication, failure and freshness monitoring, online database backups with review lineage verification, and recovery into a **new** directory. Use [the operations runbook](docs/operations.md) for setup, backup, restore and incident response. No live employer or production resources are used.
 
 ## Inspect the evidence

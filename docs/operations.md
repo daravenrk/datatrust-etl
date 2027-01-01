@@ -165,6 +165,10 @@ SLA is promised. Backup and publication manifests are not signed, so a privilege
 operator could change both data and its manifest. Do not treat these as
 tamper-proof or as a substitute for encrypted, access-controlled off-host backup.
 
+## Operations dashboard
+
+![Operations dashboard captured by Chromium CI with synthetic data](images/dashboard-operations.png)
+
 ## Incident runbook
 
 | Symptom | Next step |
