@@ -1,5 +1,6 @@
 from __future__ import annotations
 import csv
+from contextlib import closing
 import json
 from pathlib import Path
 import shutil
@@ -35,7 +36,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_conflicts_never_reach_verified_table(self):
         summary, _ = run(FIXTURES, RULES, self.db)
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM verified_records WHERE order_id='ORD-102'").fetchone()[0], 0)
             rows = conn.execute("SELECT reasons_json FROM decisions WHERE business_key='ORD-102:1'").fetchall()
             self.assertEqual(len(rows), 2)
@@ -44,7 +45,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_preserve_original_bytes_and_audit(self):
         run(FIXTURES, RULES, self.db)
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             for source in conn.execute("SELECT file_name,raw_bytes FROM source_files"):
                 self.assertEqual(source["raw_bytes"], (FIXTURES/source["file_name"]).read_bytes())
             audit = conn.execute("SELECT before_value,after_value,rule_id FROM correction_audit WHERE file_name='erp.csv' AND record_no=1 AND field='sku'").fetchone()
@@ -54,7 +55,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_duplicate_has_valid_winner(self):
         run(FIXTURES, RULES, self.db)
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             rows = conn.execute("SELECT d.winner_file,d.winner_record,w.decision FROM decisions d JOIN decisions w ON d.batch_id=w.batch_id AND d.winner_file=w.file_name AND d.winner_record=w.record_no WHERE d.decision='duplicate'").fetchall()
             self.assertEqual(len(rows), 2)
             self.assertTrue(all(r["decision"] in ("accepted","corrected") for r in rows))
@@ -62,7 +63,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_ambiguous_date_and_fractional_cents_quarantined(self):
         run(FIXTURES, RULES, self.db)
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             for key,reason in [("ORD-109:1","INVALID_OR_AMBIGUOUS_DATE"),("ORD-110:1","INVALID_PRICE")]:
                 row = conn.execute("SELECT decision,reasons_json FROM decisions WHERE business_key=?", (key,)).fetchone()
                 self.assertEqual(row["decision"], "quarantined")
@@ -88,7 +89,7 @@ class PipelineTests(unittest.TestCase):
         s2,reused=run(FIXTURES,update,self.db)
         self.assertFalse(reused)
         self.assertNotEqual(s1["batch_id"],s2["batch_id"])
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM batches").fetchone()[0],2)
 
     def test_malformed_input_no_partial_batch(self):
@@ -100,11 +101,11 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(self.db.exists())
 
     def test_transaction_rolls_back_on_insert_error(self):
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             conn.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON verified_records BEGIN SELECT RAISE(ABORT, 'simulated failure'); END")
         with self.assertRaises(sqlite3.IntegrityError):
             run(FIXTURES,RULES,self.db)
-        with connect(self.db) as conn:
+        with closing(connect(self.db)) as conn, conn:
             for table in ("batches","source_files","decisions","verified_records","correction_audit"):
                 self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0],0)
 

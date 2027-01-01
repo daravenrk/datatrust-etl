@@ -33,7 +33,8 @@ jobs:
         run: ./scripts/run.ps1 -UseDotNet
       - name: Confirm idempotent replay
         shell: bash
-        run: python -m datatrust --stage run/stage.json
+        run: |
+          python -m datatrust --stage run/stage.json | python -c "import json, sys; report = json.load(sys.stdin); assert report['reused_existing_batch'] is True, report"
       - name: Upload synthetic ledger exports
         uses: actions/upload-artifact@v4
         with:
