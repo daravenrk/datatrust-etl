@@ -37,6 +37,18 @@
 - Automated HTTP, workflow and browser tests.
 - [Dashboard documentation](dashboard.md). Real identity, production authorization and release automation remain future work.
 
-## Milestone 5 — Governed AI assistance and engineering leadership
+## Milestone 5 — Governed AI assistance and engineering leadership (v0.5.0)
 
-Evaluate suggested test cases and failure-mode analyses on controlled synthetic data. Measure precision of proposals before introducing optional provider integration. Publish architecture decision records, a threat model, release criteria and team handoff documentation rather than presenting model output as authoritative.
+- Strict manual ChatGPT JSON response import and fingerprint-bound benchmark.
+- Six fixed fictional scenarios, safe/targeted/unsafe controls and 16 deterministic replay checks.
+- In-memory exact-alias experiment and unchanged original fixture reconciliation.
+- Local AI evaluation dashboard, CLI, policy reporting and automated hostile-input tests.
+- [Architecture decision, threat model, release criteria and team handoffs](governed-ai.md).
+- No live-model accuracy claims or provider calls; no automatic approval, persistence or data writes.
+
+## Milestone 6 — Independent evaluation and production readiness (planned)
+
+- Hold-out synthetic evaluation corpus and repeatable model-scoring protocol.
+- Optional explicitly approved provider integration after privacy and security design review.
+- Durable versioned decision records, verified identities and independent release gates.
+- Operational monitoring, capacity testing, and an off-host recovery plan.

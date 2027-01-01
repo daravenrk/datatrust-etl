@@ -24,7 +24,7 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "DataTrustDemo/0.4"
+        server_version = "DataTrustDemo/0.5"
         sys_version = ""
 
         def send_body(self, status, content, mime="application/json; charset=utf-8"):
@@ -87,6 +87,11 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
                                     try: events.append(json.loads(line))
                                     except ValueError: continue
                         self.send_body(200,{"managed":True,"status":status,"health":readiness,"events":events})
+                elif path == "/api/advisory":
+                    from .advisory import prompt, reference_response, evaluate_response
+                    reference = reference_response()
+                    self.send_body(200, {"prompt":prompt(),"reference":reference,
+                                         "reference_report":evaluate_response(json.dumps(reference))})
                 elif path == "/api/session":
                     self.send_body(200, {"token":token,"actors":ACTORS,"synthetic_demo":True})
                 elif path == "/api/batches":
@@ -110,14 +115,24 @@ def make_server(ledger: Path, review_db: Path, port: int = 8765, *, container_mo
                 return
             try:
                 length = int(self.headers.get("Content-Length","0"))
-                if not 0 < length <= 8192:
-                    self.send_body(413, {"error":"Request body must be 1–8192 bytes"})
+                limit = 16384 if urlsplit(self.path).path == "/api/advisory/evaluate" else 8192
+                if not 0 < length <= limit:
+                    self.send_body(413, {"error":f"Request body must be 1–{limit} bytes"})
                     return
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload,dict):
                     raise ValueError("Object required")
                 path = urlsplit(self.path).path
-                if path == "/api/proposals":
+                if path == "/api/advisory/evaluate":
+                    from .advisory import evaluate_response
+                    if set(payload) != {"response"}:
+                        raise WorkflowError("Only a structured response is accepted")
+                    try:
+                        result = evaluate_response(payload["response"])
+                    except (ValueError, UnicodeError) as exc:
+                        raise WorkflowError(str(exc)) from exc
+                    self.send_body(200,result)
+                elif path == "/api/proposals":
                     self.send_body(201,store.submit(payload))
                 elif path.startswith("/api/proposals/") and path.endswith("/review"):
                     pid = path[len("/api/proposals/"):-len("/review")]

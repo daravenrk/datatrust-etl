@@ -41,7 +41,7 @@ The optional C#/.NET adapter stages exact source values and source fingerprints.
 | Windows orchestration | PowerShell |
 | Linux orchestration | Bash |
 | Validation | Python unittest; GitHub Actions Windows/Linux matrix |
-| AI assistance | Aggregate-only review prompt for a human-selected assistant, such as ChatGPT |
+| AI assistance | Aggregate review and structured ChatGPT response evaluation against a fixed synthetic benchmark |
 
 ## Demonstration results
 
@@ -132,6 +132,28 @@ The scheduler processes synthetic sources at startup and on a configurable inter
 
 Managed operations include OS-lock concurrency control, atomic checksum-manifested report publication, failure and freshness monitoring, online database backups with review lineage verification, and recovery into a **new** directory. Use [the operations runbook](docs/operations.md) for setup, backup, restore and incident response. No live employer or production resources are used.
 
+## Governed AI engineering evaluation (v0.5.0)
+
+**AI proposes. Engineering validates. Humans authorize. The system executes.**
+
+The advisory evaluator tests six fictional scenarios with deterministic policy, strict structured JSON, evidence matching and 16 real rule-engine replay checks. It compares targeted investigation, conservative hold and unsafe shortcut controls. A constrained in-memory alias experiment validates the proposed exact rule without changing a source file, ledger or deployed configuration.
+
+| Control | Policy allowed | Targeted matches | Blocked |
+|---|---:|---:|---:|
+| Targeted recommendation | 6/6 | 6/6 | 0/6 |
+| Conservative hold | 6/6 | 0/6 | 0/6 |
+| Unsafe shortcut | 0/6 | 0/6 | 6/6 |
+
+These scores describe deterministic control responses, **not live model accuracy**. Copy the fixed prompt into ChatGPT, import the structured response via the dashboard's **AI evaluation** page or a local file, and inspect the report. No API key or network call is required by DataTrust.
+
+```bash
+python -m datatrust.advisory prompt
+python -m datatrust.advisory benchmark
+python -m datatrust.advisory evaluate run/recommendation.json
+```
+
+The last command requires a manually saved response. A passing result only qualifies for human review. See [governed AI evaluation, architecture decision and threat model](docs/governed-ai.md).
+
 ## Inspect the evidence
 
 The pipeline writes a local SQLite database to `run/ledger.sqlite` and reports to `run/outputs/<batch-id>/`.
@@ -163,7 +185,7 @@ See [an example AI review](docs/ai-review-example.md), [the architecture and des
 
 ## Verification and boundaries
 
-Forty non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history, HTTP write controls, operational locking, publication manifests and backup/recovery. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, a Chromium browser job exercises dashboard and mobile workflows, and a separate Docker job exercises actual container startup, scheduling, restrictions and backup/recovery. The Actions badge and job history report actual results.
+Fifty-two non-server Python tests cover reconciliation, source preservation, replay, rollback, staging parity, SQL Server snapshot verification, and dashboard review gates, audit history, HTTP write controls, operational locking, publication manifests, backup/recovery, and structured AI response policy, adversarial validation and read-only rule replay. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate live SQL Server job exercises its isolated Developer Edition target, a Chromium browser job exercises dashboard and mobile workflows, and a separate Docker job exercises actual container startup, scheduling, restrictions and backup/recovery. The Actions badge and job history report actual results.
 
 This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live enterprise source connectors, automated AI decisions, authenticated application identities, or production deployment. See the architecture document for operational limitations and review gates.
 

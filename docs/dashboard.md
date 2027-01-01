@@ -75,3 +75,7 @@ The dashboard deliberately separates the review data store from the ETL ledger. 
 ## Verification
 
 The Python test suite verifies immutable ledger evidence, distinct review steps, denial of unauthorized and stale decisions, idempotent approval concurrency, append-only events, invalid proposal rejection, HTTP write guards and UI asset routing. The existing Windows/Linux workflow runs the dependency-free tests; a dedicated Chromium job exercises the full synthetic review flow, desktop screenshot generation, mobile viewport overflow and absence of browser JavaScript errors. Actual CI results are reported on the repository's Actions page. The live SQL Server job continues to test its isolated database independently.
+
+## Governed AI evaluation (v0.5.0)
+
+The AI evaluation page is a fixed synthetic benchmark, separate from the batch's aggregate AI review prompt. It accepts manually pasted constrained JSON, tests case-specific strategy and evidence selections, and reports deterministic rule-engine replay checks. The report is transient, never an automatic correction or approval. It does not connect to a model provider or persist evaluations; use the CLI for a local evaluation report. See [the governed AI workflow](governed-ai.md).

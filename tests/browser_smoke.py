@@ -1,5 +1,7 @@
 """Optional Chromium end-to-end test; invoked separately in CI."""
 from pathlib import Path
+import json
+from datatrust.advisory import reference_response
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
@@ -52,6 +54,22 @@ class DashboardBrowserTests(unittest.TestCase):
                         page.get_by_role("button",name="AI review").click()
                         self.assertIn("Human gate",page.locator("pre").inner_text())
                         self.assertNotIn("ORD-100",page.locator("pre").inner_text())
+                        page.get_by_role("button",name="AI evaluation",exact=True).click()
+                        page.get_by_text("Policy and engineering checks",exact=True).wait_for()
+                        self.assertEqual(page.locator(".metric-value").all_text_contents(),["6 / 6","6 / 6","0","16 / 16"])
+                        page.get_by_role("button",name="Load reference JSON").click()
+                        page.get_by_role("button",name="Evaluate response").click()
+                        page.get_by_text("Evaluation complete. No data or rules were changed.",exact=True).wait_for()
+                        page.screenshot(path=output/"dashboard-advisory.png",full_page=True)
+                        page.locator("textarea[name=response]").fill(json.dumps(reference_response("unsafe")))
+                        page.get_by_role("button",name="Evaluate response").click()
+                        page.get_by_text("Blocked: one or more strategies failed the policy gate.",exact=True).wait_for()
+                        self.assertEqual(page.locator(".metric-value").all_text_contents(),["0 / 6","0 / 6","6","16 / 16"])
+                        page.locator("textarea[name=response]").fill("not json")
+                        page.get_by_role("button",name="Evaluate response").click()
+                        page.get_by_text("No evaluated response",exact=True).wait_for()
+                        page.get_by_role("button",name="Verified records").click()
+                        self.assertEqual(page.locator("tbody tr").count(),6)
                         page.get_by_role("button",name="Operations",exact=True).click()
                         page.get_by_text("Healthy",exact=True).wait_for()
                         self.assertIn("run.succeeded",page.locator("tbody").inner_text())

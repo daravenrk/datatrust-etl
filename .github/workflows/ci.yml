@@ -35,11 +35,18 @@ jobs:
         shell: bash
         run: |
           python -m datatrust --stage run/stage.json | python -c "import json, sys; report = json.load(sys.stdin); assert report['reused_existing_batch'] is True, report"
+      - name: Run governed AI synthetic control benchmark
+        shell: bash
+        run: |
+          python -m datatrust.advisory benchmark > run/advisory-benchmark.json
+          python -c "import json; s=json.load(open('run/advisory-benchmark.json'))['scenarios']; assert s['targeted']['targeted']==6 and s['hold']['policy_allowed']==6 and s['unsafe']['blocked']==6 and all(v['replay_checks_passed']==v['replay_checks_total']==16 for v in s.values()), s"
       - name: Upload synthetic ledger exports
         uses: actions/upload-artifact@v4
         with:
           name: datatrust-${{ matrix.os }}
-          path: run/outputs/
+          path: |
+            run/outputs/
+            run/advisory-benchmark.json
   sqlserver:
     name: SQL Server integration (Linux / Developer)
     runs-on: ubuntu-24.04
