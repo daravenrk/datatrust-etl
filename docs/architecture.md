@@ -39,6 +39,10 @@ Invariants:
 - no ambiguous value is promoted by AI
 - successful replay of the same input/rules completes without creating another batch
 
+## Optional SQL Server destination
+
+The v0.2.0 adapter replays the unchanged correction engine from original bytes and rules stored in a read-only SQLite transaction, compares all decisions and audit rows, then mirrors them to a dedicated SQL Server database. Transaction-scoped application locks prevent duplicate publication, and exact logical readback is required before commit. The SQL Server target adds typed dates, constraints and a separate insert/read-only loader role while preserving the SQLite content-derived identity and keeping AI advisory. See [SQL Server integration](sqlserver.md) for permissions, deployment and testing details.
+
 ## Ownership and operational review
 
 | Responsibility | Accountable role |

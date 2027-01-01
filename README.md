@@ -1,5 +1,7 @@
 # DataTrust ETL
 
+[![Cross-platform verification](https://github.com/daravenrk/datatrust-etl/actions/workflows/ci.yml/badge.svg)](https://github.com/daravenrk/datatrust-etl/actions/workflows/ci.yml)
+
 **Correct what can be proven. Quarantine what cannot.**
 
 An original engineering portfolio project by Richard D. Lyday demonstrating cross-platform data integration, deterministic data correction, reconciliation and bounded AI-assisted engineering review. It models the decisions a technical lead makes between ingestion, automation, data stewardship and operational reliability.
@@ -35,7 +37,7 @@ The optional C#/.NET adapter stages exact source values and source fingerprints.
 |---|---|
 | Extraction | C# / Microsoft .NET 10; CSV |
 | Transformation and reconciliation | Python 3.11+ standard library |
-| Evidence and reporting | SQL / SQLite |
+| Evidence and reporting | SQL / SQLite; optional Microsoft SQL Server 2022 target |
 | Windows orchestration | PowerShell |
 | Linux orchestration | Bash |
 | Validation | Python unittest; GitHub Actions Windows/Linux matrix |
@@ -92,6 +94,12 @@ bash scripts/run.sh --dotnet
 
 Use `python -m datatrust --fail-on-quarantine` for an operational gate. Exit 0 means successful execution, 1 means pipeline failure, and 2 means the audit and export completed but reviewable exceptions remain.
 
+## Optional Microsoft SQL Server target (v0.2.0)
+
+The SQL Server loading adapter validates a read-only SQLite snapshot against its original source evidence and deterministic rules, then writes all five ledger tables in one transaction. It preserves duplicate lineage, quarantine, audit, and raw file fingerprints. Each batch is reconciled and read back before commit. An existing batch is reused only when its logical contents match; drift triggers rollback. The runtime loader account has read and insert permissions, not update, delete, or schema administration.
+
+See [SQL Server integration](docs/sqlserver.md) for a dedicated synthetic Developer Edition setup, ODBC prerequisites, least-privilege provisioning and live CI tests. The original dependency-free CLI still works independently.
+
 ## Inspect the evidence
 
 The pipeline writes a local SQLite database to `run/ledger.sqlite` and reports to `run/outputs/<batch-id>/`.
@@ -123,9 +131,9 @@ See [an example AI review](docs/ai-review-example.md), [the architecture and des
 
 ## Verification and boundaries
 
-Twelve automated Python tests cover reconciliation, audit, source preservation, idempotent replay, duplicate lineage, conflict quarantine, transaction rollback, changed rules and tampered staging manifests. The synthetic Python/Bash execution has been verified locally. The Windows/PowerShell and .NET adapter are included for cross-platform CI verification; they were not executed in the initial local environment.
+Nineteen non-server Python tests cover reconciliation, audit, source preservation, replay, duplicate lineage, conflict quarantine, rollback, changed rules, staging parity and SQL Server snapshot verification. The original pipeline passed GitHub Actions on Windows and Ubuntu, including PowerShell, Bash and the .NET extractor. A separate SQL Server integration job is configured to verify the optional target against an isolated Developer Edition instance; the Actions badge and job history report actual results.
 
-This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live source connectors, automated AI decisions, identity/authorization system, or production deployment. See the architecture document for operational limitations and review gates.
+This is a portfolio reference implementation, not a production service. It is intentionally local and synthetic, with no live enterprise source connectors, automated AI decisions, application identity system, or production deployment. See the architecture document for operational limitations and review gates.
 
 ## Repository layout
 
@@ -134,8 +142,8 @@ datatrust/        Python correction, reconciliation, reporting and AI packet
 config/           Versioned synthetic correction rules
 fixtures/         Fictional ERP and warehouse records
 dotnet/           C# extraction adapter
-sql/              SQLite ledger, constraints and views
-scripts/          Bash and PowerShell orchestration
+sql/              SQLite ledger and optional SQL Server schema
+scripts/          Bash/PowerShell orchestration and SQL Server provisioning
 tests/            Unit and integration tests
 docs/             Architecture, review example and roadmap
 .github/          Cross-platform verification workflow

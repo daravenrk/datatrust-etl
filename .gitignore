@@ -7,3 +7,5 @@ run/
 *.sqlite-wal
 **/bin/
 **/obj/
+.env
+.env.*

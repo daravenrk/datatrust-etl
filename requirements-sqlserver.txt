@@ -1,0 +1,2 @@
+# Optional SQL Server target dependency. The core pipeline remains standard-library only.
+pyodbc==5.2.0

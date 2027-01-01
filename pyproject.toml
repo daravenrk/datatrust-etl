@@ -1,6 +1,6 @@
 [project]
 name = "datatrust-etl"
-version = "0.1.0"
+version = "0.2.0"
 description = "Cross-platform, auditable ETL and data correction reference implementation"
 requires-python = ">=3.11"
 dependencies = []

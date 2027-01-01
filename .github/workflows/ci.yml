@@ -40,3 +40,53 @@ jobs:
         with:
           name: datatrust-${{ matrix.os }}
           path: run/outputs/
+  sqlserver:
+    name: SQL Server integration (Linux / Developer)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install optional ODBC dependencies
+        shell: bash
+        run: |
+          if ! odbcinst -q -d 2>/dev/null | grep -Fq "ODBC Driver 18 for SQL Server"; then
+            curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o /tmp/microsoft-prod.deb
+            sudo dpkg -i /tmp/microsoft-prod.deb
+            sudo apt-get update
+            sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+          fi
+          python -m pip install -r requirements-sqlserver.txt
+      - name: Launch isolated Developer Edition container
+        shell: bash
+        run: |
+          # Ephemeral random credentials for this disposable CI runner; never committed.
+          MSSQL_SA_PASSWORD=$(python -c 'import secrets; print("Aa1!"+secrets.token_hex(24))')
+          LOADER_PASSWORD=$(python -c 'import secrets; print("Bb2!"+secrets.token_hex(24))')
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          echo "::add-mask::$LOADER_PASSWORD"
+          export MSSQL_SA_PASSWORD
+          docker run -d --name datatrust-sql-ci -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2022-latest
+          base='DRIVER={ODBC Driver 18 for SQL Server};SERVER=127.0.0.1,14333;Encrypt=yes;TrustServerCertificate=yes;'
+          {
+            echo "DATATRUST_SQL_ADMIN_MASTER=${base}DATABASE=master;UID=sa;PWD=$MSSQL_SA_PASSWORD;"
+            echo "DATATRUST_SQL_ADMIN_DEMO=${base}DATABASE=DataTrustDemo;UID=sa;PWD=$MSSQL_SA_PASSWORD;"
+            echo "DATATRUST_SQL_CONNECTION=${base}DATABASE=DataTrustDemo;UID=datatrust_loader;PWD=$LOADER_PASSWORD;"
+            echo "DATATRUST_SQL_LOADER_PASSWORD=$LOADER_PASSWORD"
+            echo "DATATRUST_SQL_INTEGRATION=1"
+          } >> "$GITHUB_ENV"
+      - name: Provision new synthetic database and least-privilege role
+        run: python scripts/provision_sqlserver.py
+      - name: Load synthetic ledger with standalone SQL Server CLI
+        shell: bash
+        run: |
+          python -m datatrust
+          python -m datatrust.sqlserver
+          python -m datatrust.sqlserver | python -c "import json,sys; d=json.load(sys.stdin); assert d['reused_existing_batch'] and d['verified']==6 and d['quarantined']==7, d"
+      - name: Live SQL Server tests (rollback, drift, permissions and concurrency)
+        run: python -m unittest discover -s tests -p test_sqlserver_live.py -v
+      - name: Stop disposable SQL Server
+        if: always()
+        run: docker rm -f datatrust-sql-ci

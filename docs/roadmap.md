@@ -10,9 +10,14 @@
 - C# extraction adapter, Bash and PowerShell entry points
 - Unit/integration suite and proposed Windows/Linux CI verification
 
-## Milestone 2 — Microsoft integration
+## Milestone 2 — Microsoft integration (v0.2.0)
 
-Introduce a synthetic SQL Server staging/loading adapter and integration tests, use a separate least-privilege service identity, demonstrate schema and constraint enforcement, and document transaction semantics versus SQLite. Keep the rule engine unchanged; do not require access to any employer environment.
+- Optional SQL Server 2022 target with typed canonical data and full evidence lineage.
+- Read-only SQLite snapshot, deterministic source replay and content fingerprint.
+- Transactional append, exact readback, reconciliation, idempotent replay and drift refusal.
+- Dedicated demo database and restricted loader identity; admin provisioning is separate.
+- Cross-platform snapshot tests and live SQL Server integration CI.
+- [Integration instructions and limits](sqlserver.md).
 
 ## Milestone 3 — Linux operations
 

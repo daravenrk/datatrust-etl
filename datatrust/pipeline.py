@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import sqlite3
 from typing import Any
-from . import __version__
+from . import ENGINE_VERSION
 from .rules import HEADERS, evaluate, reconcile, validate_rules
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,7 +68,7 @@ def run(input_dir: Path, rule_path: Path, db_path: Path, stage_path: Path | None
         if not isinstance(external_stage, dict) or external_stage.get("schema_version") != 1 or external_stage.get("files") != stage:
             raise ValueError("External stage failed source/hash/row parity validation")
         stage = external_stage["files"]
-    identity = {"engine_version": __version__, "rule_sha256": rules_hash,
+    identity = {"engine_version": ENGINE_VERSION, "rule_sha256": rules_hash,
                 "sources": [{"file_name": f["file_name"], "sha256": f["sha256"]} for f in stage]}
     batch_id = sha(json_text(identity).encode("utf-8"))
     candidates = reconcile([evaluate(raw, f["file_name"], i, rules)
@@ -79,7 +79,7 @@ def run(input_dir: Path, rule_path: Path, db_path: Path, stage_path: Path | None
         cached = conn.execute("SELECT 1 FROM batches WHERE batch_id=?", (batch_id,)).fetchone() is not None
         if not cached:
             conn.execute("INSERT INTO batches VALUES (?,?,?,?,?,?,?,?)",
-                         (batch_id, __version__, rules["version"], rules_hash, rules_json, len(files), len(candidates),
+                         (batch_id, ENGINE_VERSION, rules["version"], rules_hash, rules_json, len(files), len(candidates),
                           datetime.now(timezone.utc).isoformat()))
             conn.executemany("INSERT INTO source_files VALUES (?,?,?,?)",
                              [(batch_id, name, sha(data), data) for name, data in files.items()])
