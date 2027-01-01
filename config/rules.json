@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "source_date_formats": {
+    "erp_us": "%m/%d/%Y",
+    "warehouse_iso": "%Y-%m-%d"
+  },
+  "allowed_skus": ["SKU-001", "SKU-002", "SKU-003"],
+  "sku_aliases": {"WIDGET-A": "SKU-001", "WIDGET-B": "SKU-002"},
+  "allowed_currencies": ["USD", "EUR"],
+  "status_aliases": {"SHIPPED": "SHIPPED", "SHIP": "SHIPPED", "OPEN": "OPEN", "PENDING": "OPEN", "CANCELLED": "CANCELLED", "CANCELED": "CANCELLED"}
+}

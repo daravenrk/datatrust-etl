@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+run/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+**/bin/
+**/obj/

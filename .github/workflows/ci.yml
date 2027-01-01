@@ -1,0 +1,41 @@
+name: Cross-platform verification
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Unit and integration tests
+        run: python -m unittest discover -s tests -v
+      - name: Build .NET extraction adapter
+        run: dotnet build dotnet/DataTrust.Extractor --configuration Release
+      - name: Linux orchestration and .NET parity
+        if: runner.os == 'Linux'
+        shell: bash
+        run: PYTHON_BIN=python bash scripts/run.sh --dotnet
+      - name: Windows orchestration and .NET parity
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/run.ps1 -UseDotNet
+      - name: Confirm idempotent replay
+        shell: bash
+        run: python -m datatrust --stage run/stage.json
+      - name: Upload synthetic ledger exports
+        uses: actions/upload-artifact@v4
+        with:
+          name: datatrust-${{ matrix.os }}
+          path: run/outputs/

@@ -1,0 +1,9 @@
+source_system,order_id,line_no,sku,quantity,unit_price,currency,status,order_date
+erp_us,ORD-100,1,widget-a,2,12.50,usd,ship,01/15/2026
+erp_us,ORD-101,1,SKU-002,3,10.00,USD,OPEN,2026-01-16
+erp_us,ORD-102,1,SKU-003,5,4.75,USD,OPEN,2026-01-16
+erp_us,ORD-103,1,SKU-002,-2,10.00,USD,OPEN,2026-01-17
+erp_us,ORD-104,1,UNLISTED,1,10.00,USD,OPEN,2026-01-17
+erp_us,ORD-105,1,SKU-001,2,12.50,USD,PENDING,2026-01-18
+erp_us,ORD-106,1,SKU-001,2,12.50,USD,OPEN,02/30/2026
+erp_us,ORD-108,1,SKU-001,1,12.50,USD,CANCELED,01/19/2026

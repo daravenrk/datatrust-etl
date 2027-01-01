@@ -1,0 +1,8 @@
+source_system,order_id,line_no,sku,quantity,unit_price,currency,status,order_date
+warehouse_iso,ORD-100,1,SKU-001,2,12.50,USD,SHIPPED,2026-01-15
+warehouse_iso,ORD-102,1,SKU-003,6,4.75,USD,OPEN,2026-01-16
+warehouse_iso,ORD-105,1,SKU-001,2,12.50,USD,OPEN,2026-01-18
+warehouse_iso,ORD-107,1,SKU-003,1,4.75,EUR,OPEN,2026-01-18
+warehouse_iso,ORD-109,1,SKU-002,1,10.00,USD,OPEN,03/04/2026
+warehouse_iso,ORD-110,1,SKU-001,1,1.005,USD,OPEN,2026-01-19
+warehouse_iso,ORD-111,1, SKU-003 ,1,4.75,EUR,OPEN,2026-01-19
