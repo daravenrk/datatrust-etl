@@ -23,7 +23,7 @@ flowchart LR
 | Service | Responsibility | Permissions / network |
 |---|---|---|
 | scheduler | Periodic ETL, source replay, reconciliation, publication, run events | Evidence volume read/write; no container network |
-| dashboard | Exception review, workflow history, operations and health view | Evidence volume read-only, review volume read/write; dedicated internal network, host loopback port only |
+| dashboard | Exception review, workflow history, operations and health view | Evidence volume read-only, review volume read/write; dedicated bridge network, host loopback port only |
 | maintenance | On-demand backup, verification and isolated restore | Evidence lock and database access, review volume read-only, backups read/write; no container network |
 
 All three use the same minimal Python image, a non-root UID/GID (10001),
@@ -54,8 +54,10 @@ completed run, freshness, verified/quarantined records and recent run events.
 
 Do not publish the dashboard beyond 127.0.0.1 or use real data. Its selectable
 reviewer roles remain simulated, not authenticated identities. Container mode
-listens on the internal container interface to support the loopback-only host
-mapping; never rely on the option alone as an authentication boundary. A local
+listens on the container interface to support the loopback-only host
+mapping. The dashboard bridge permits standard Docker outbound connectivity,
+though the application does not call any external services. Never rely on the
+container mode option alone as an authentication boundary. A local
 operator with Docker access has control of the containers and volumes.
 
 ### Standard operations
