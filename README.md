@@ -158,6 +158,8 @@ The last command requires a manually saved response. A passing result only quali
 
 ## Engineering decision intelligence (v0.6.0)
 
+[View the Decision center (Chromium CI screenshot)](docs/images/dashboard-decisions.png)
+
 The Decision center connects feasibility, evidence, alternatives, implementation risk and independent release readiness. Eight distinct synthetic challenge scenarios exercise the real correction engine with 16 replay checks. Decision records store a fingerprinted evaluation, weighted tradeoff rubric, linked correction proposal, rationale, rollback plan, and hash-linked technical-lead/operations reviews in the separate stewardship database. Backup/restore validates that evidence and the review chain.
 
 | Alternative | Illustrative score / 5 | Risk |

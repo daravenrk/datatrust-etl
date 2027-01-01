@@ -19,6 +19,8 @@ Open http://127.0.0.1:8765 and select **Decision center**. Create and independen
 4. Switch to the simulated technical lead, record the technical decision, then switch to the independent operations reviewer to review operational readiness.
 5. A completed record is **ready for a separate release review**. It cannot authorize or perform a deployment. Escalated or deferred records are terminal; create a new decision after obtaining new evidence.
 
+![Decision center showing a synthetic release-readiness review captured during Chromium CI](images/dashboard-decisions.png)
+
 ## Independent challenge suite
 
 The eight cases are separate from v0.5: invalid peer, unknown currency, unknown source, exact canonical duplicate, malformed key, existing approved status alias, overflow, and unknown status. Options are rotated among case-specific A/B/C choices, and expected answers are not included in the prompt. The evaluator uses 16 fixed positive and negative checks against the actual deterministic correction engine.
